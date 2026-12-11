@@ -7,9 +7,15 @@ export function middleware(request: NextRequest): NextResponse {
   const isAuthenticated = Boolean(refreshToken);
 
   const isAuthRoute =
-    pathname.startsWith("/login") || pathname.startsWith("/signup");
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
+    pathname.startsWith("/forgot-password");
+  // /reset-password é pública, mas não redireciona quem já está logado
   const isPublicRoute =
-    isAuthRoute || pathname.startsWith("/auth-callback") || pathname === "/";
+    isAuthRoute ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/auth-callback") ||
+    pathname === "/";
 
   // Usuário não autenticado tentando acessar página protegida
   if (!isAuthenticated && !isPublicRoute) {

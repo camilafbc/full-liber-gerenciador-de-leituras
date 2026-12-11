@@ -92,6 +92,12 @@ export const LoginForm = () => {
                     {authError && !errors.password && (
                       <FieldError errors={[{ message: authError }]} />
                     )}
+                    <Link
+                      href="/forgot-password"
+                      className="text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                    >
+                      Esqueceu a senha?
+                    </Link>
                   </Field>
                 )}
               />

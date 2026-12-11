@@ -1,5 +1,63 @@
 import { prisma } from "../../libs/prisma";
 import { createRefreshToken } from "../../utils/createRefreshToken";
+import crypto from "crypto";
+
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+
+// Guardamos só o hash: se o banco vazar, os links não podem ser reutilizados.
+const hashResetToken = (token: string): string =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
+export const createPasswordResetToken = async (
+  userId: number,
+): Promise<string> => {
+  const token = crypto.randomBytes(32).toString("hex");
+
+  await prisma.$transaction([
+    // Invalida pedidos anteriores ainda não usados
+    prisma.passwordResetToken.deleteMany({ where: { userId, usedAt: null } }),
+    prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: hashResetToken(token),
+        expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+      },
+    }),
+  ]);
+
+  return token;
+};
+
+export const resetPasswordWithToken = async (
+  token: string,
+  passwordHash: string,
+): Promise<boolean> => {
+  return prisma.$transaction(async (tx) => {
+    const saved = await tx.passwordResetToken.findUnique({
+      where: { tokenHash: hashResetToken(token) },
+    });
+
+    if (!saved || saved.usedAt || saved.expiresAt < new Date()) {
+      return false;
+    }
+
+    // updateMany com usedAt: null garante uso único mesmo com requisições simultâneas
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: saved.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    if (claimed.count === 0) return false;
+
+    await tx.user.update({
+      where: { id: saved.userId },
+      data: { passwordHash },
+    });
+    // Encerra todas as sessões ativas
+    await tx.refreshToken.deleteMany({ where: { userId: saved.userId } });
+
+    return true;
+  });
+};
 
 export const getUserByEmail = async (email: string) => {
   const user = await prisma.user.findUnique({

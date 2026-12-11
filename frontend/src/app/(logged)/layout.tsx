@@ -2,7 +2,8 @@
 
 import SidebarLayout from "@/components/logged-layout/SidebarLayout";
 import UserMenu from "@/components/logged-layout/UserMenu";
-import { TextLogo } from "@/components/TextLogo";
+// import { TextLogo } from "@/components/TextLogo";
+import { TextLogo } from "@/components/Logo";
 import { useAuthContext } from "@/context/authContext";
 import { AdvisorChatWidget } from "@/components/AdvisorChatWidget";
 import {

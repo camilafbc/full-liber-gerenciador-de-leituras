@@ -69,6 +69,7 @@
   - Cadastro local com e-mail e senha criptografada via **Bcrypt**.
   - Login Social integrado com **Google OAuth 2.0**.
 - **Sessões Protegidas**: Autenticação stateless via **Tokens JWT** seguros armazenados em cookies HTTP.
+- **Recuperação de Senha (Resend)**: Fluxo completo de _"Esqueceu a senha?"_ (`/forgot-password` e `/reset-password`) com envio de e-mail transacional via **Resend**, token de uso único com validade de 1 hora (armazenado apenas como hash SHA-256), proteção contra enumeração de contas, _rate limiting_ dedicado e revogação automática de todos os _refresh tokens_ após a redefinição.
 - **Página de Perfil**: Gerenciamento de informações pessoais, foto de perfil e personalização da conta.
 
 ### 🎨 7. Experiência de Uso (UX/UI) e Acessibilidade
@@ -146,6 +147,7 @@ Pipelines independentes para backend e frontend (`.github/workflows/`):
 - **Autenticação**: Passport.js (JWT, Local & Google OAuth2.0)
 - **Segurança**: Bcrypt, Helmet, CORS, Cookie Parser e Express Rate Limit
 - **Inteligência Artificial**: Integração com Google GenAI SDK (`@google/genai`)
+- **E-mails Transacionais**: Resend (`resend`) para fluxo de recuperação de senha
 
 ### Testes & DevOps
 
@@ -165,7 +167,7 @@ Pipelines independentes para backend e frontend (`.github/workflows/`):
 │   └── src/
 │       ├── config/             # Configurações transversais (ex: rate limit)
 │       ├── gateway/            # Clientes externos (Google Books API)
-│       ├── libs/               # Instâncias compartilhadas (Prisma, Passport)
+│       ├── libs/               # Instâncias compartilhadas (Prisma, Passport, Resend)
 │       ├── middlewares/        # Middlewares de autenticação e segurança
 │       ├── modules/            # Arquitetura modular orientada a features
 │       │   ├── auth/           # Login, cadastro, tokens e OAuth
@@ -220,7 +222,34 @@ Você pode executar o projeto utilizando **Docker Compose** (recomendado para pr
    cp frontend/.env.example frontend/.env
    ```
 
-   _(Preencha as variáveis de ambiente necessárias em `backend/.env`, como segredos de JWT)_.
+   _(Preencha as variáveis de ambiente necessárias em `backend/.env`, conforme a tabela abaixo)_.
+
+### 🔑 Variáveis de Ambiente
+
+#### Backend (`backend/.env`)
+
+| Variável | Descrição | Exemplo |
+| :--- | :--- | :--- |
+| `PORT` | Porta em que a API Express será iniciada | `3000` |
+| `DATABASE_URL` | String de conexão com o PostgreSQL | `postgresql://postgres:postgres@db:5432/liber_db?schema=public` |
+| `ACCESS_URL` | URL base do frontend (usada para montar o link de redefinição de senha) | `http://localhost:3001` |
+| `JWT_SECRET` | Segredo utilizado na assinatura dos Access Tokens JWT | `seu_jwt_secret` |
+| `REFRESH_TOKEN_SECRET` | Segredo utilizado para Refresh Tokens | `seu_refresh_token_secret` |
+| `GOOGLE_CLIENT_ID` | Client ID do app configurado no Google Cloud (OAuth 2.0) | `seu_google_client_id` |
+| `GOOGLE_CLIENT_SECRET` | Client Secret do Google OAuth 2.0 | `seu_google_client_secret` |
+| `GOOGLE_CALLBACK_URL` | URL de callback do login social com Google | `http://localhost:3000/auth/google/callback` |
+| `GEMINI_API_KEY` | Chave de API do Google Gemini para o assistente literário | `sua_chave_gemini` |
+| `RESEND_API_KEY` | Chave de API do Resend para envio dos e-mails de recuperação | `re_xxxxxxxxx` |
+| `RESEND_FROM_EMAIL` | Remetente verificado no painel do Resend | `Líber <nao-responder@seudominio.com>` |
+
+> 💡 **Dica para o Resend**: Para enviar e-mails em produção (ou para outros destinatários além do seu próprio e-mail de cadastro), o domínio configurado em `RESEND_FROM_EMAIL` precisa estar verificado no painel do Resend.
+
+#### Frontend (`frontend/.env`)
+
+| Variável | Descrição | Exemplo |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_URL` | URL pública da API backend acessível pelo navegador | `http://localhost:3000` |
+| `INTERNAL_API_URL` | URL interna do backend usada pelo Next.js no servidor (Docker) | `http://backend:3000` |
 
 3. **Suba todos os containers:**
 

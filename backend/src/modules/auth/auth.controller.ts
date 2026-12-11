@@ -1,6 +1,14 @@
 import { RequestHandler } from "express";
-import { createUserSchema, signInSchema } from "./auth.schemas";
 import {
+  createUserSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+} from "./auth.schemas";
+import { sendPasswordResetEmail } from "./auth.mail";
+import {
+  createPasswordResetToken,
+  resetPasswordWithToken,
   createUser,
   findRefreshToken,
   generateRefreshToken,
@@ -206,6 +214,60 @@ export const refreshSession: RequestHandler = async (req, res) => {
     return res.status(200).json({ accessToken: newAccesToken });
   } catch (error) {
     console.error("Erro ao gerar refreshSession: ", error);
+    const dbError = handleDatabaseError(error);
+    return res.status(dbError.status).json({ error: dbError.message });
+  }
+};
+
+const FORGOT_PASSWORD_MESSAGE =
+  "Enviamos as instruções para redefinir sua senha para o e-mail informado, caso ele esteja cadastrado em nossa plataforma.";
+
+export const forgotPassword: RequestHandler = async (req, res) => {
+  try {
+    const data = forgotPasswordSchema.safeParse(req.body);
+    if (!data.success) {
+      return res.status(400).json({ error: data.error.flatten().fieldErrors });
+    }
+
+    const user = await getUserByEmail(data.data.email);
+
+    // Contas sem senha (ex.: só Google) e e-mails inexistentes recebem a mesma
+    // resposta, para não revelar quais e-mails estão cadastrados.
+    if (user?.passwordHash) {
+      try {
+        const token = await createPasswordResetToken(user.id);
+        const resetUrl = `${process.env.APP_URL}/reset-password?token=${token}`;
+        await sendPasswordResetEmail(user.email, user.name, resetUrl);
+      } catch (error) {
+        console.error("Erro ao enviar e-mail de recuperação: ", error);
+      }
+    }
+
+    return res.status(200).json({ message: FORGOT_PASSWORD_MESSAGE });
+  } catch (error) {
+    console.error("Erro em forgotPassword: ", error);
+    const dbError = handleDatabaseError(error);
+    return res.status(dbError.status).json({ error: dbError.message });
+  }
+};
+
+export const resetPassword: RequestHandler = async (req, res) => {
+  try {
+    const data = resetPasswordSchema.safeParse(req.body);
+    if (!data.success) {
+      return res.status(400).json({ error: data.error.flatten().fieldErrors });
+    }
+
+    const passwordHash = await bcrypt.hash(data.data.password, 10);
+    const success = await resetPasswordWithToken(data.data.token, passwordHash);
+
+    if (!success) {
+      return res.status(400).json({ error: "Link inválido ou expirado" });
+    }
+
+    return res.status(200).json({ message: "Senha redefinida com sucesso." });
+  } catch (error) {
+    console.error("Erro em resetPassword: ", error);
     const dbError = handleDatabaseError(error);
     return res.status(dbError.status).json({ error: dbError.message });
   }
