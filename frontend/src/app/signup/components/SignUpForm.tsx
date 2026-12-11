@@ -54,7 +54,7 @@ export function SignUpForm() {
             Preencha os dados abaixo ou continue com o Google.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="py-6">
           <FieldSet className="w-full">
             <FieldGroup className="w-full gap-4">
               <Controller
@@ -161,6 +161,15 @@ export function SignUpForm() {
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Entrar
+            </Link>
+          </p>
+          <p className="text-center text-sm text-muted-foreground">
+            Esqueceu sua senha?{" "}
+            <Link
+              href="/forgot-password"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Recuperar acesso
             </Link>
           </p>
         </CardFooter>

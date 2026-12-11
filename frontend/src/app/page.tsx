@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { TextLogo } from "@/components/TextLogo";
+import { TextLogo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, BookOpen, Library, Sparkles } from "lucide-react";
 import { cookies } from "next/headers";
